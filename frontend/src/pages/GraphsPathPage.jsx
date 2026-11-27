@@ -41,7 +41,7 @@ export default function GraphsPathPage({ onChangeJoint }) {
   const replayPathOnArm = async () => {
     for (const [r, c] of path) {
       const waist = Math.round(40 + (c / (cols - 1)) * 100);
-      const shoulder = Math.round(50 + ((rows - 1 - r) / (rows - 1)) * 70);
+      const shoulder = Math.round(30 + ((rows - 1 - r) / (rows - 1)) * 60);
       onChangeJoint('waist', waist, 'PathPlan');
       onChangeJoint('shoulder', shoulder, 'PathPlan');
       await new Promise((res) => setTimeout(res, 220));

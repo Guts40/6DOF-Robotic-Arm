@@ -4,7 +4,7 @@ import { apiPost } from '../api';
 
 const JOINTS = [
   { key: 'waist', label: 'Waist', min: 0, max: 180 },
-  { key: 'shoulder', label: 'Shoulder', min: 0, max: 180 },
+  { key: 'shoulder', label: 'Shoulder', min: 0, max: 90 },
   { key: 'elbow', label: 'Elbow', min: 0, max: 180 },
   { key: 'wrist_pitch', label: 'Wrist Pitch', min: 0, max: 180 },
   { key: 'wrist_roll', label: 'Wrist Roll', min: 0, max: 180 },
@@ -84,7 +84,7 @@ export default function PidTuningPage({ state }) {
   const [ki, setKi] = useState(state?.pid_gains?.ki ?? 0.15);
   const [kd, setKd] = useState(state?.pid_gains?.kd ?? 0.25);
   const [jointKey, setJointKey] = useState('shoulder');
-  const [target, setTarget] = useState(120);
+  const [target, setTarget] = useState(60);
   const [dt, setDt] = useState(0.05);
   const [sim, setSim] = useState(null);
   const [executing, setExecuting] = useState(false);

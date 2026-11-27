@@ -3,7 +3,7 @@ import { Home, PackageOpen, PackageCheck, Lock, Send, OctagonAlert, Undo2, Redo2
 
 const JOINT_CARDS = [
   { key: 'waist', code: 'J1', name: 'Waist (Base Rotation)', min: 0, max: 180, desc: 'Horizontal rotation of base platform', color: '#34D399' },
-  { key: 'shoulder', code: 'J2', name: 'Shoulder', min: 0, max: 180, desc: 'Main lifting joint', color: '#22D3EE' },
+  { key: 'shoulder', code: 'J2', name: 'Shoulder', min: 0, max: 90, desc: 'Main lifting joint', color: '#22D3EE' },
   { key: 'elbow', code: 'J3', name: 'Elbow', min: 0, max: 180, desc: 'Mid-arm reach joint', color: '#F59E0B' },
   { key: 'wrist_pitch', code: 'J4', name: 'Wrist Pitch', min: 0, max: 180, desc: 'Wrist up/down tilt', color: '#34D399' },
   { key: 'wrist_roll', code: 'J5', name: 'Wrist Roll', min: 0, max: 180, desc: 'Wrist axial rotation', color: '#22D3EE' },

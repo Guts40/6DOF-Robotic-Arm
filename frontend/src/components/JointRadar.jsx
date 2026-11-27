@@ -3,7 +3,7 @@ import { Radar } from 'lucide-react';
 
 const AXES = [
   { key: 'waist', label: 'J1 WAIST', max: 180 },
-  { key: 'shoulder', label: 'J2 SHLDR', max: 180 },
+  { key: 'shoulder', label: 'J2 SHLDR', max: 90 },
   { key: 'elbow', label: 'J3 ELBOW', max: 180 },
   { key: 'wrist_pitch', label: 'J4 WRIST P', max: 180 },
   { key: 'wrist_roll', label: 'J5 WRIST R', max: 180 },

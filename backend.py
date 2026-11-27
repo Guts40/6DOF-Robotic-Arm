@@ -41,7 +41,7 @@ DEFAULT_JOINTS = {
 
 JOINT_LIMITS = {
     "waist": (0, 180),
-    "shoulder": (0, 180),
+    "shoulder": (0, 90),
     "elbow": (0, 180),
     "wrist_pitch": (0, 180),
     "wrist_roll": (0, 180),
@@ -447,7 +447,7 @@ async def execute_voice(req: VoiceRequest):
         elif cmd.startswith("G"):
             j["gripper"] = min(90, max(0, int(cmd[1:])))
         elif cmd.startswith("S+"):
-            j["shoulder"] = min(180, j["shoulder"] + int(cmd[2:]))
+            j["shoulder"] = min(90, j["shoulder"] + int(cmd[2:]))
         elif cmd.startswith("S-"):
             j["shoulder"] = max(0, j["shoulder"] - int(cmd[2:]))
         elif cmd.startswith("E+"):
