@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SEQUENCES_DIR = os.path.join(BASE_DIR, "sequences")
+MEASUREMENTS_FILE = os.path.join(BASE_DIR, "measurements.json")
 FRONTEND_DIST = os.path.join(BASE_DIR, "frontend", "dist")
 GLTF_PATH = os.path.join(BASE_DIR, "Robotic_Arm_Embedded.gltf")
 os.makedirs(SEQUENCES_DIR, exist_ok=True)
@@ -384,6 +385,14 @@ class GestureStartRequest(BaseModel):
 
 class SaveSequenceRequest(BaseModel):
     name: str
+
+
+class MeasurementItem(BaseModel):
+    caption: str
+    date: str
+    unit: str
+    badge: str = "MEASURED ON HARDWARE"
+    image_data: str
 
 
 # ─── API Endpoints ────────────────────────────────────────────────────────────
@@ -759,6 +768,42 @@ async def motion_play(filename: str):
             state.send_to_hardware_locked()
         await broadcast_state()
     return state.snapshot()
+
+
+@app.get("/api/measurements")
+def list_measurements():
+    if not os.path.exists(MEASUREMENTS_FILE):
+        return {"items": []}
+    try:
+        with open(MEASUREMENTS_FILE, encoding="utf-8") as fp:
+            return {"items": json.load(fp)}
+    except Exception:
+        return {"items": []}
+
+
+@app.post("/api/measurements")
+def add_measurement(item: MeasurementItem):
+    items = list_measurements()["items"]
+    entry = {
+        "id": f"m_{int(time.time() * 1000)}",
+        "caption": item.caption,
+        "date": item.date,
+        "unit": item.unit,
+        "badge": "MEASURED ON HARDWARE" if "MEASURED" in item.badge.upper() else "SIMULATION",
+        "image_data": item.image_data,
+    }
+    items.insert(0, entry)
+    with open(MEASUREMENTS_FILE, "w", encoding="utf-8") as fp:
+        json.dump(items, fp)
+    return {"item": entry, "items": items}
+
+
+@app.delete("/api/measurements/{item_id}")
+def delete_measurement(item_id: str):
+    items = [x for x in list_measurements()["items"] if x.get("id") != item_id]
+    with open(MEASUREMENTS_FILE, "w", encoding="utf-8") as fp:
+        json.dump(items, fp)
+    return {"items": items}
 
 
 @app.websocket("/ws/telemetry")
