@@ -171,7 +171,13 @@ export default function App() {
           {activePage === 'pid' && <PidTuningPage state={robotState} />}
           {activePage === 'gesture' && <GesturePage state={robotState} gestureFrame={gestureFrame} />}
           {activePage === 'voice' && <VoicePage />}
-          {activePage === 'motion' && <MotionRecorderPage state={robotState} />}
+          {activePage === 'motion' && (
+            <MotionRecorderPage
+              state={robotState}
+              onChangeJoint={handleChangeJoint}
+              onHome={() => handlePreset('home')}
+            />
+          )}
           {activePage === 'kinematics' && (
             <KinematicsPage state={robotState} onChangeJoint={handleChangeJoint} />
           )}

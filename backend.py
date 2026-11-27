@@ -410,6 +410,10 @@ async def update_joints(req: JointsUpdate):
             if val is not None:
                 state.joints[k] = max(mn, min(mx, int(val)))
         state.control_mode = req.mode or "Manual"
+        if state.recording:
+            frame = dict(state.joints)
+            frame["t"] = round(time.time() - state.record_start_time, 3)
+            state.recorded_frames.append(frame)
         state.send_to_hardware_locked()
     await broadcast_state()
     return state.snapshot()
@@ -688,8 +692,10 @@ async def stop_gesture():
 async def motion_start():
     with state.lock:
         state.recording = True
-        state.recorded_frames = []
         state.record_start_time = time.time()
+        init_frame = dict(state.joints)
+        init_frame["t"] = 0.0
+        state.recorded_frames = [init_frame]
     await broadcast_state()
     return state.snapshot()
 
@@ -761,13 +767,22 @@ async def motion_play(filename: str):
         prev_t = float(fr.get("t", prev_t))
         await asyncio.sleep(min(dt, 1.5))
         with state.lock:
-            for k in DEFAULT_JOINTS:
+            for k, (mn, mx) in JOINT_LIMITS.items():
                 if k in fr:
-                    state.joints[k] = int(fr[k])
+                    state.joints[k] = max(mn, min(mx, int(fr[k])))
             state.control_mode = "Replay"
             state.send_to_hardware_locked()
         await broadcast_state()
     return state.snapshot()
+
+
+@app.delete("/api/motion/{filename}")
+def motion_delete(filename: str):
+    safe_name = os.path.basename(filename)
+    path = os.path.join(SEQUENCES_DIR, safe_name)
+    if os.path.exists(path):
+        os.remove(path)
+    return motion_list()
 
 
 @app.get("/api/measurements")
