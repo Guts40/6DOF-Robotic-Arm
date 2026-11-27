@@ -32,7 +32,7 @@ os.makedirs(SEQUENCES_DIR, exist_ok=True)
 
 DEFAULT_JOINTS = {
     "waist": 90,
-    "shoulder": 90,
+    "shoulder": 80,
     "elbow": 90,
     "wrist_pitch": 90,
     "wrist_roll": 90,
@@ -41,7 +41,7 @@ DEFAULT_JOINTS = {
 
 JOINT_LIMITS = {
     "waist": (0, 180),
-    "shoulder": (0, 90),
+    "shoulder": (0, 80),
     "elbow": (0, 180),
     "wrist_pitch": (50, 180),
     "wrist_roll": (0, 180),
@@ -422,11 +422,11 @@ async def update_joints(req: JointsUpdate):
 @app.post("/api/preset/{preset_name}")
 async def apply_preset(preset_name: str):
     presets = {
-        "home": {"waist": 90, "shoulder": 90, "elbow": 90, "wrist_pitch": 90, "wrist_roll": 90, "gripper": 45},
+        "home": {"waist": 90, "shoulder": 80, "elbow": 90, "wrist_pitch": 90, "wrist_roll": 90, "gripper": 45},
         "pickup": {"waist": 90, "shoulder": 45, "elbow": 135, "wrist_pitch": 90, "wrist_roll": 90, "gripper": 75},
         "place": {"waist": 45, "shoulder": 60, "elbow": 120, "wrist_pitch": 90, "wrist_roll": 90, "gripper": 10},
-        "stow": {"waist": 90, "shoulder": 90, "elbow": 90, "wrist_pitch": 90, "wrist_roll": 90, "gripper": 90},
-        "estop": {"waist": 90, "shoulder": 90, "elbow": 90, "wrist_pitch": 90, "wrist_roll": 90, "gripper": 0},
+        "stow": {"waist": 90, "shoulder": 80, "elbow": 90, "wrist_pitch": 90, "wrist_roll": 90, "gripper": 90},
+        "estop": {"waist": 90, "shoulder": 80, "elbow": 90, "wrist_pitch": 90, "wrist_roll": 90, "gripper": 0},
     }
     key = preset_name.lower()
     if key not in presets:
@@ -447,11 +447,12 @@ async def execute_voice(req: VoiceRequest):
         state.control_mode = "Voice"
         if cmd in ("HOME", "STOP"):
             state.joints = {k: 90 for k in j}
+            state.joints["shoulder"] = 80
             state.joints["gripper"] = 45 if cmd == "HOME" else 0
         elif cmd.startswith("G"):
             j["gripper"] = min(90, max(0, int(cmd[1:])))
         elif cmd.startswith("S+"):
-            j["shoulder"] = min(90, j["shoulder"] + int(cmd[2:]))
+            j["shoulder"] = min(80, j["shoulder"] + int(cmd[2:]))
         elif cmd.startswith("S-"):
             j["shoulder"] = max(0, j["shoulder"] - int(cmd[2:]))
         elif cmd.startswith("E+"):

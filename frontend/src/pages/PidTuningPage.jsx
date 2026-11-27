@@ -4,7 +4,7 @@ import { apiPost } from '../api';
 
 const JOINTS = [
   { key: 'waist', label: 'Waist', min: 0, max: 180 },
-  { key: 'shoulder', label: 'Shoulder', min: 0, max: 90 },
+  { key: 'shoulder', label: 'Shoulder', min: 0, max: 80 },
   { key: 'elbow', label: 'Elbow', min: 0, max: 180 },
   { key: 'wrist_pitch', label: 'Wrist Pitch', min: 50, max: 180 },
   { key: 'wrist_roll', label: 'Wrist Roll', min: 0, max: 180 },

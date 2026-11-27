@@ -35,7 +35,7 @@ export default function LogicGatesPage({ state }) {
   const j = state?.joints || { waist: 90, shoulder: 90, elbow: 90, wrist_pitch: 90, wrist_roll: 90, gripper: 45 };
   const withinLimits =
     j.waist >= 0 && j.waist <= 180 &&
-    j.shoulder >= 0 && j.shoulder <= 90 &&
+    j.shoulder >= 0 && j.shoulder <= 80 &&
     j.elbow >= 0 && j.elbow <= 180 &&
     j.wrist_pitch >= 50 && j.wrist_pitch <= 180 &&
     j.wrist_roll >= 0 && j.wrist_roll <= 180 &&

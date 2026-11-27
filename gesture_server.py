@@ -158,7 +158,7 @@ def apply_gesture_cmd(joints, gesture, step_deg=DEFAULT_STEP_DEG, grip_step=DEFA
 
     if joint_key == "home":
         updated = {
-            "waist": 90, "shoulder": 90, "elbow": 90,
+            "waist": 90, "shoulder": 80, "elbow": 90,
             "wrist_pitch": 90, "wrist_roll": 90, "gripper": 45,
         }
         return updated, desc
@@ -168,14 +168,14 @@ def apply_gesture_cmd(joints, gesture, step_deg=DEFAULT_STEP_DEG, grip_step=DEFA
         return updated, f"{desc} ({'+' if direction > 0 else '-'}{grip_step}°)"
 
     min_deg = 50 if joint_key == "wrist_pitch" else 0
-    max_deg = 90 if joint_key == "shoulder" else 180
+    max_deg = 80 if joint_key == "shoulder" else 180
     updated[joint_key] = max(min_deg, min(max_deg, int(updated[joint_key]) + direction * int(step_deg)))
     return updated, f"{desc} ({'+' if direction > 0 else '-'}{step_deg}°)"
 
 
 def build_serial_cmd(joints):
     grip_deg = min(90, max(0, int(joints["gripper"])))
-    shldr_deg = min(90, max(0, int(joints["shoulder"])))
+    shldr_deg = min(80, max(0, int(joints["shoulder"])))
     wp_deg = min(180, max(50, int(joints["wrist_pitch"])))
     return (
         f"SET,{int(joints['waist'])},{shldr_deg},{int(joints['elbow'])},"

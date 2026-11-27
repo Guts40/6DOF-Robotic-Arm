@@ -4,7 +4,7 @@ import { calcPwmMetrics, PCA9685_PERIOD_US, PCA9685_TICK_US } from '../utils/lab
 
 const JOINTS_CFG = [
   { key: 'waist', code: 'J1', name: 'Waist', maxRange: 180 },
-  { key: 'shoulder', code: 'J2', name: 'Shoulder', maxRange: 90 },
+  { key: 'shoulder', code: 'J2', name: 'Shoulder', maxRange: 80 },
   { key: 'elbow', code: 'J3', name: 'Elbow', maxRange: 180 },
   { key: 'wrist_pitch', code: 'J4', name: 'Wrist Pitch', maxRange: 180 },
   { key: 'wrist_roll', code: 'J5', name: 'Wrist Roll', maxRange: 180 },
