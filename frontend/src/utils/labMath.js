@@ -21,6 +21,10 @@ export function calcRcTau(rOhm, cFarad) {
   return rOhm * cFarad;
 }
 
+export function calcRcCutoffHz(rOhm, cFarad) {
+  return 1 / (2 * Math.PI * Math.max(1e-12, rOhm * cFarad));
+}
+
 export function generateInputSignal(waveform, t, period, amp = 5) {
   const phase = (t % period) / period;
   switch (waveform) {
@@ -72,6 +76,10 @@ export function simulateRlcStep(rOhm, lHenry, cFarad, n = 160) {
   if (Math.abs(zeta - 1) < 0.05) damping = 'critically damped';
   else if (zeta >= 1.05) damping = 'overdamped';
 
+  const overshootPct =
+    zeta < 1 ? Math.exp((-Math.PI * zeta) / Math.sqrt(1 - zeta * zeta)) * 100 : 0;
+  const settlingTimeS = 4 / Math.max(1e-6, zeta * omegaN);
+
   const duration = Math.min(0.05, Math.max(0.002, (8 / omegaN) * Math.max(1, zeta)));
   const dt = duration / n;
   const tArr = [];
@@ -85,7 +93,7 @@ export function simulateRlcStep(rOhm, lHenry, cFarad, n = 160) {
     dy += ddy * dt;
     y += dy * dt;
   }
-  return { zeta, omegaN, damping, duration, t: tArr, y: yArr };
+  return { zeta, omegaN, damping, overshootPct, settlingTimeS, duration, t: tArr, y: yArr };
 }
 
 export function simulateClipperClamper(circuitType, amp, freqHz, vRef, vDiode = 0.7, n = 220) {
@@ -187,4 +195,24 @@ export function evalMosfetSwitch(vIn, vTh = 1.8, vcc = 5.0, rLoad = 220) {
   const tOnNs = region === 'cutoff' ? 0 : Math.round(18 + Math.max(0, 5 - vIn) * 6);
   const tOffNs = region === 'cutoff' ? 14 : 26;
   return { region, iLoadMa, tOnNs, tOffNs };
+}
+
+export function calcDiffAmp(v1, v2, rcOhm = 10000, reOhm = 5000, gm = 0.02) {
+  const vd = v1 - v2;
+  const vcm = (v1 + v2) / 2;
+  const ad = gm * rcOhm;
+  const acm = rcOhm / (2 * Math.max(1, reOhm));
+  const cmrrDb = 20 * Math.log10(Math.max(1e-6, ad / Math.max(1e-6, acm)));
+  const vout = ad * vd + acm * vcm;
+  return { vd, vcm, ad, acm, cmrrDb, vout };
+}
+
+export function calcCurrentMirror(iRefMa, ratio, vOut, vEarly = 50) {
+  const iIdealMa = ratio * iRefMa;
+  const iActualMa = iIdealMa * (1 + vOut / Math.max(1, vEarly));
+  return { iIdealMa, iActualMa };
+}
+
+export function calcNoiseMargins(vil, vih, vol, voh) {
+  return { nmL: vil - vol, nmH: voh - vih };
 }

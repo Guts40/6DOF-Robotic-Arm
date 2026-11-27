@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { LabHeader, EquationsPanel, WaveformChart } from '../components/LabWidgets';
-import { simulateRcResponse, simulateRlcStep } from '../utils/labMath';
+import { simulateRcResponse, simulateRlcStep, calcRcCutoffHz } from '../utils/labMath';
 
 export default function RcFilterLabPage() {
   const [rOhm, setROhm] = useState(10000);
@@ -16,11 +16,20 @@ export default function RcFilterLabPage() {
 
   const cFarad = cNf * 1e-9;
   const rc = simulateRcResponse(mode, waveform, rOhm, cFarad, freqHz, 5);
-  const ratio = rc.tau / rc.period;
+  const fcHz = calcRcCutoffHz(rOhm, cFarad);
 
-  let regimeText = 'τ ≈ T (Transition / Filtering)';
-  if (ratio < 0.1) regimeText = 'τ ≪ T (Differentiator / Fast Tracking)';
-  else if (ratio > 5) regimeText = 'τ ≫ T (Integrator / Heavy Smoothing)';
+  let regimeText = 'τ ≈ T: transition / filtering';
+  if (rc.tau < rc.period / 5) {
+    regimeText =
+      mode === 'lowpass'
+        ? 'τ ≪ T: output follows input with rounded edges'
+        : 'τ ≪ T: high-pass acts as differentiator (spikes at edges)';
+  } else if (rc.tau > 5 * rc.period) {
+    regimeText =
+      mode === 'lowpass'
+        ? 'τ ≫ T: low-pass acts as integrator (triangle-like output)'
+        : 'τ ≫ T: high-pass passes AC waveform with minimal tilt';
+  }
 
   const rlc = simulateRlcStep(rlcR, rlcLmH * 1e-3, rlcCuF * 1e-6);
 
@@ -91,7 +100,7 @@ export default function RcFilterLabPage() {
           </div>
 
           <div className="p-2.5 rounded bg-[#090B0E] border border-[#1F242D] font-mono-num text-xs space-y-1">
-            <div>τ = RC = <span className="text-[#34D399]">{(rc.tau * 1000).toFixed(3)} ms</span></div>
+            <div>τ = RC = <span className="text-[#34D399]">{(rc.tau * 1000).toFixed(3)} ms</span> &nbsp;|&nbsp; fc = <span className="text-[#22D3EE]">{fcHz.toFixed(1)} Hz</span></div>
             <div>T = 1/f = <span className="text-[#22D3EE]">{(rc.period * 1000).toFixed(2)} ms</span></div>
             <div className="text-amber-300 text-[11px] pt-1">{regimeText}</div>
           </div>
@@ -136,8 +145,9 @@ export default function RcFilterLabPage() {
             </div>
             <input type="range" min="0.2" max="10" step="0.2" value={rlcCuF} onChange={(e) => setRlcCuF(Number(e.target.value))} className="robo-slider w-full" />
           </div>
-          <div className="text-xs font-mono-num text-slate-400">
-            ζ = <span className="text-slate-100">{rlc.zeta.toFixed(3)}</span> &nbsp;|&nbsp; ωn = <span className="text-slate-100">{rlc.omegaN.toFixed(0)} rad/s</span>
+          <div className="text-xs font-mono-num text-slate-400 space-y-1">
+            <div>ζ = <span className="text-slate-100">{rlc.zeta.toFixed(3)}</span> &nbsp;|&nbsp; ωn = <span className="text-slate-100">{rlc.omegaN.toFixed(0)} rad/s</span></div>
+            <div>Overshoot: <span className="text-amber-300">{rlc.overshootPct.toFixed(1)}%</span> &nbsp;|&nbsp; Ts ≈ <span className="text-[#34D399]">{(rlc.settlingTimeS * 1000).toFixed(2)} ms</span></div>
           </div>
         </div>
 

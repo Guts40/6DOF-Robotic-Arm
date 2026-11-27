@@ -13,31 +13,36 @@ export default function Timer555Page({ state, onChangeJoint }) {
   const astable = calc555Astable(r1K * 1000, r2K * 1000, cUf * 1e-6, 5);
   const monoT = calc555Monostable(r1K * 1000, cUf * 1e-6);
 
-  // Build astable Vc & Vout waveforms (2 cycles)
+  // Build true exponential astable Vc & Vout waveforms (2 cycles)
   const astableWave = useMemo(() => {
-    const n = 180;
+    const n = 200;
     const vc = [];
     const vout = [];
+    const vcc = 5;
     const dutyFrac = astable.dutyPct / 100;
+    const tauChg = (r1K + r2K) * 1000 * (cUf * 1e-6);
+    const tauDis = r2K * 1000 * (cUf * 1e-6);
     for (let i = 0; i <= n; i++) {
       const cyc = ((i / n) * 2) % 1;
       if (cyc < dutyFrac) {
-        const p = cyc / dutyFrac;
-        vc.push(astable.vLow + (astable.vHigh - astable.vLow) * p);
-        vout.push(5);
+        const tChg = (cyc / dutyFrac) * astable.tHigh;
+        vc.push(vcc - (vcc - astable.vLow) * Math.exp(-tChg / Math.max(1e-9, tauChg)));
+        vout.push(vcc);
       } else {
-        const p = (cyc - dutyFrac) / Math.max(0.01, 1 - dutyFrac);
-        vc.push(astable.vHigh - (astable.vHigh - astable.vLow) * p);
+        const tDis = ((cyc - dutyFrac) / Math.max(0.01, 1 - dutyFrac)) * astable.tLow;
+        vc.push(astable.vHigh * Math.exp(-tDis / Math.max(1e-9, tauDis)));
         vout.push(0);
       }
     }
     return { vc, vout };
-  }, [astable]);
+  }, [astable, r1K, r2K, cUf]);
 
   const monoWave = useMemo(() => {
-    const n = 140;
+    const n = 160;
     const vout = [];
     const vc = [];
+    const vcc = 5;
+    const tau = Math.max(1e-9, r1K * 1000 * (cUf * 1e-6));
     const trigStart = 0.15;
     const pulseFrac = 0.55;
     for (let i = 0; i <= n; i++) {
@@ -46,16 +51,16 @@ export default function Timer555Page({ state, onChangeJoint }) {
         vout.push(0);
         vc.push(0);
       } else if (p < trigStart + pulseFrac) {
-        const k = (p - trigStart) / pulseFrac;
-        vout.push(triggeredAt >= 0 ? 5 : 0);
-        vc.push(astable.vHigh * k);
+        const t = ((p - trigStart) / pulseFrac) * monoT;
+        vout.push(triggeredAt >= 0 ? vcc : 0);
+        vc.push(vcc * (1 - Math.exp(-t / tau)));
       } else {
         vout.push(0);
         vc.push(0);
       }
     }
     return { vout, vc };
-  }, [triggeredAt, astable.vHigh]);
+  }, [triggeredAt, monoT, r1K, cUf]);
 
   // 555-to-Servo mapping: map T_high (or monoT) clamped 500-2500 us -> 0-180 deg
   const pulseUs = Math.min(2500, Math.max(500, monoT * 1e6));
@@ -115,10 +120,17 @@ export default function Timer555Page({ state, onChangeJoint }) {
           </div>
 
           {mode === 'astable' && (
-            <div className="p-2.5 rounded bg-[#090B0E] border border-[#1F242D] font-mono-num text-xs space-y-1">
-              <div>Freq f = <span className="text-[#34D399]">{astable.freqHz.toFixed(2)} Hz</span></div>
-              <div>Duty = <span className="text-[#22D3EE]">{astable.dutyPct.toFixed(1)}%</span></div>
-              <div>Vc: {astable.vLow.toFixed(2)}V ↔ {astable.vHigh.toFixed(2)}V</div>
+            <div className="space-y-2">
+              <div className="p-2.5 rounded bg-[#090B0E] border border-[#1F242D] font-mono-num text-xs space-y-1">
+                <div>Freq f = <span className="text-[#34D399]">{astable.freqHz.toFixed(2)} Hz</span></div>
+                <div>Duty = <span className="text-[#22D3EE]">{astable.dutyPct.toFixed(1)}%</span></div>
+                <div>tH = 0.693(R1+R2)C = <span className="text-slate-200">{(astable.tHigh * 1000).toFixed(2)} ms</span></div>
+                <div>tL = 0.693·R2·C = <span className="text-slate-200">{(astable.tLow * 1000).toFixed(2)} ms</span></div>
+                <div>Vc: {astable.vLow.toFixed(2)}V ↔ {astable.vHigh.toFixed(2)}V</div>
+              </div>
+              <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-[11px] font-mono-num text-amber-300">
+                Astable duty is always above 50% with a plain 555. Servo-style 5–10% duty needs a diode across R2 or the monostable mode.
+              </div>
             </div>
           )}
 
