@@ -5,7 +5,7 @@ const SERVO_ROWS = [
   { key: 'waist', code: 'J1', name: 'Waist', min: 0, max: 180 },
   { key: 'shoulder', code: 'J2', name: 'Shldr', min: 0, max: 90 },
   { key: 'elbow', code: 'J3', name: 'Elbow', min: 0, max: 180 },
-  { key: 'wrist_pitch', code: 'J4', name: 'Pitch', min: 0, max: 180 },
+  { key: 'wrist_pitch', code: 'J4', name: 'Pitch', min: 50, max: 180 },
   { key: 'wrist_roll', code: 'J5', name: 'Roll', min: 0, max: 180 },
   { key: 'gripper', code: 'J6', name: 'Grip', min: 0, max: 90 },
 ];

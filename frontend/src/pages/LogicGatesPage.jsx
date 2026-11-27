@@ -37,7 +37,7 @@ export default function LogicGatesPage({ state }) {
     j.waist >= 0 && j.waist <= 180 &&
     j.shoulder >= 0 && j.shoulder <= 90 &&
     j.elbow >= 0 && j.elbow <= 180 &&
-    j.wrist_pitch >= 0 && j.wrist_pitch <= 180 &&
+    j.wrist_pitch >= 50 && j.wrist_pitch <= 180 &&
     j.wrist_roll >= 0 && j.wrist_roll <= 180 &&
     j.gripper >= 0 && j.gripper <= 90;
   const motionAllowed = evalSafetyInterlock(estopActive, connected, withinLimits);

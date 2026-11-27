@@ -43,7 +43,7 @@ JOINT_LIMITS = {
     "waist": (0, 180),
     "shoulder": (0, 90),
     "elbow": (0, 180),
-    "wrist_pitch": (0, 180),
+    "wrist_pitch": (50, 180),
     "wrist_roll": (0, 180),
     "gripper": (0, 90),
 }
@@ -465,7 +465,7 @@ async def execute_voice(req: VoiceRequest):
         elif cmd.startswith("P+"):
             j["wrist_pitch"] = min(180, j["wrist_pitch"] + int(cmd[2:]))
         elif cmd.startswith("P-"):
-            j["wrist_pitch"] = max(0, j["wrist_pitch"] - int(cmd[2:]))
+            j["wrist_pitch"] = max(50, j["wrist_pitch"] - int(cmd[2:]))
         state.send_to_hardware_locked()
     await broadcast_state()
     return state.snapshot()

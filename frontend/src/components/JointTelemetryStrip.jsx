@@ -4,7 +4,7 @@ const JOINTS_META = [
   { key: 'waist', code: 'J1', name: 'WAIST', min: 0, max: 180 },
   { key: 'shoulder', code: 'J2', name: 'SHOULDER', min: 0, max: 90 },
   { key: 'elbow', code: 'J3', name: 'ELBOW', min: 0, max: 180 },
-  { key: 'wrist_pitch', code: 'J4', name: 'WRIST P', min: 0, max: 180 },
+  { key: 'wrist_pitch', code: 'J4', name: 'WRIST P', min: 50, max: 180 },
   { key: 'wrist_roll', code: 'J5', name: 'WRIST R', min: 0, max: 180 },
   { key: 'gripper', code: 'J6', name: 'GRIPPER', min: 0, max: 90 },
 ];
