@@ -16,6 +16,16 @@ import {
   ToggleRight,
   Image,
   BookOpen,
+  Database,
+  Link2,
+  Layers,
+  ListOrdered,
+  Hash,
+  GitFork,
+  Route,
+  ArrowUpDown,
+  Repeat,
+  GraduationCap,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -38,6 +48,19 @@ const LAB_ITEMS = [
   { id: 'switching_lab', label: 'Switching & Families', icon: ToggleRight },
   { id: 'measurements', label: 'Measurements Gallery', icon: Image },
   { id: 'syllabus_map', label: 'Syllabus Map', icon: BookOpen },
+];
+
+const DSA_ITEMS = [
+  { id: 'dsa_arrays', label: 'Arrays & Complexity', icon: Database },
+  { id: 'dsa_linked', label: 'Linked Lists', icon: Link2 },
+  { id: 'dsa_stacks', label: 'Stacks (Undo/Redo)', icon: Layers },
+  { id: 'dsa_queues', label: 'Queues & Heaps', icon: ListOrdered },
+  { id: 'dsa_hash', label: 'Hash Tables', icon: Hash },
+  { id: 'dsa_trees', label: 'Trees & Kinematic Tree', icon: GitFork },
+  { id: 'dsa_graphs', label: 'Graphs & Path Plan', icon: Route },
+  { id: 'dsa_sort', label: 'Sorting & Searching', icon: ArrowUpDown },
+  { id: 'dsa_dp', label: 'Recursion & DP', icon: Repeat },
+  { id: 'dsa_syllabus', label: 'DSA Syllabus Map', icon: GraduationCap },
 ];
 
 export default function Sidebar({ activePage, onSelect, state }) {
@@ -93,6 +116,27 @@ export default function Sidebar({ activePage, onSelect, state }) {
             Pulse &amp; Circuits Lab
           </div>
           {LAB_ITEMS.map(({ id, label, icon: Icon }) => {
+            const active = activePage === id;
+            return (
+              <button
+                key={id}
+                onClick={() => onSelect(id)}
+                className={`w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#15221E] text-[#34D399] border border-[#34D399]/30'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-[#151921] border border-transparent'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+
+          <div className="pt-3 pb-1 px-3 text-[10px] font-mono-num uppercase tracking-widest text-slate-500">
+            DSA Lab (CSE256)
+          </div>
+          {DSA_ITEMS.map(({ id, label, icon: Icon }) => {
             const active = activePage === id;
             return (
               <button

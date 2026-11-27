@@ -18,6 +18,16 @@ const PAGE_TITLES = {
   switching_lab: 'LAB / SWITCHING & FAMILIES',
   measurements: 'LAB / MEASUREMENTS GALLERY',
   syllabus_map: 'LAB / ECE176 SYLLABUS MAP',
+  dsa_arrays: 'DSA / ARRAYS & COMPLEXITY',
+  dsa_linked: 'DSA / LINKED LISTS',
+  dsa_stacks: 'DSA / STACKS (UNDO & REDO)',
+  dsa_queues: 'DSA / QUEUES & HEAPS',
+  dsa_hash: 'DSA / HASH TABLES',
+  dsa_trees: 'DSA / TREES & KINEMATICS',
+  dsa_graphs: 'DSA / GRAPHS & PATH PLAN',
+  dsa_sort: 'DSA / SORTING & SEARCHING',
+  dsa_dp: 'DSA / RECURSION & DP',
+  dsa_syllabus: 'DSA / CSE256 SYLLABUS MAP',
 };
 
 export default function TopBar({ activePage, state, onHome, onEstop }) {
