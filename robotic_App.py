@@ -147,6 +147,8 @@ if "cam_connected" not in st.session_state:
     st.session_state.cam_connected = False
 if "webcam_index" not in st.session_state:
     st.session_state.webcam_index = 0
+if "gesture_running" not in st.session_state:
+    st.session_state.gesture_running = False
 if "recorded_frames" not in st.session_state:
     st.session_state.recorded_frames = []
 if "recording" not in st.session_state:
@@ -654,45 +656,150 @@ def render_manual():
     with ci:
         st.markdown(f'<div class="info-box"><span style="color:#4a6080;">CMD:</span> <span style="color:#00ff88;">{cmd.strip()}</span></div>', unsafe_allow_html=True)
 
+@st.cache_resource
+def load_hand_landmarker():
+    from gesture_server import get_hand_landmarker
+    return get_hand_landmarker()
+
+
 def render_gesture():
     st.markdown("""
     <div style="font-family:'Share Tech Mono',monospace; font-size:24px; color:#00d4ff; letter-spacing:4px; margin-bottom:4px;">
         👁️ GESTURE CONTROL
     </div>
     <div style="color:#4a6080; font-size:13px; letter-spacing:2px; margin-bottom:24px;">
-        OPENCV + MEDIAPIPE HAND GESTURE RECOGNITION
+        LAPTOP WEBCAM + MEDIAPIPE HAND GESTURE RECOGNITION
     </div>
     """, unsafe_allow_html=True)
 
+    st.markdown('<div class="section-header">◈ Gesture Sensitivity & Angles</div>', unsafe_allow_html=True)
+    c_cfg1, c_cfg2, c_cfg3, c_cfg4 = st.columns(4)
+    with c_cfg1:
+        cam_idx = st.number_input("Webcam Index", min_value=0, max_value=5, value=int(st.session_state.webcam_index), step=1, key="gesture_cam_idx")
+        st.session_state.webcam_index = int(cam_idx)
+    with c_cfg2:
+        step_deg = st.slider("Joint Step (°)", min_value=1, max_value=10, value=2, step=1)
+    with c_cfg3:
+        grip_step = st.slider("Gripper Step (°)", min_value=2, max_value=15, value=5, step=1)
+    with c_cfg4:
+        cooldown = st.slider("Cooldown (s)", min_value=0.2, max_value=2.0, value=0.6, step=0.1)
+
     st.markdown('<div class="section-header">◈ Gesture Command Map</div>', unsafe_allow_html=True)
     gestures = [
-        ("✊", "Fist", "Close gripper", "gripper → 100%"), ("🖐️", "Open Hand", "Open gripper", "gripper → 0%"),
-        ("👆", "Index Up", "Move shoulder up", "shoulder +5°"), ("👇", "Index Down", "Move shoulder down", "shoulder -5°"),
-        ("👉", "Point Right", "Rotate waist right", "waist +5°"), ("👈", "Point Left", "Rotate waist left", "waist -5°"),
-        ("✌️", "Peace Sign", "Extend elbow", "elbow +10°"), ("🤞", "Crossed Fingers", "Retract elbow", "elbow -10°")
+        ("✊", "Fist", "Close gripper", f"gripper +{grip_step}°"),
+        ("🖐️", "Open Hand", "Open gripper", f"gripper -{grip_step}°"),
+        ("👆", "Index Up", "Move shoulder up", f"shoulder +{step_deg}°"),
+        ("👇", "Index Down", "Move shoulder down", f"shoulder -{step_deg}°"),
+        ("👉", "Point Right", "Rotate waist right", f"waist +{step_deg}°"),
+        ("👈", "Point Left", "Rotate waist left", f"waist -{step_deg}°"),
+        ("✌️", "Peace Sign", "Extend elbow", f"elbow +{step_deg}°"),
+        ("🤟", "Three Fingers", "Retract elbow", f"elbow -{step_deg}°"),
+        ("🤙", "Hang Loose", "Wrist roll right", f"wrist_roll +{step_deg}°"),
+        ("👍", "Thumbs Up", "Home position", "all → home"),
     ]
-    cols = st.columns(4)
+    cols = st.columns(5)
     for i, (icon, name, desc, cmd) in enumerate(gestures):
-        with cols[i % 4]:
+        with cols[i % 5]:
             st.markdown(f"""
             <div class="metric-card" style="text-align:center; padding:12px;">
-                <div style="font-size:28px; margin-bottom:4px;">{icon}</div>
+                <div style="font-size:26px; margin-bottom:4px;">{icon}</div>
                 <div style="font-family:'Share Tech Mono',monospace; font-size:12px; color:#00d4ff;">{name}</div>
                 <div style="font-size:11px; color:#c9d8f0; margin:4px 0;">{desc}</div>
                 <div style="font-family:'Share Tech Mono',monospace; font-size:10px; color:#4a6080;">{cmd}</div>
             </div>
             """, unsafe_allow_html=True)
 
-    st.markdown('<div class="section-header">◈ Gesture Server</div>', unsafe_allow_html=True)
-    st.markdown("""
-    <div class="info-box">
-        ℹ️ Real-time laptop webcam gesture processing runs locally via MediaPipe. Run:<br>
-        <code>python gesture_server.py COM6</code> (or your ESP32 COM port) alongside this app.
-    </div>
-    """, unsafe_allow_html=True)
-    
-    with st.expander("Show gesture_server.py source"):
-        st.code("""# gesture_server.py is provided as a separate file in this project.""", language='python')
+    st.markdown('<div class="section-header">◈ Live Laptop Webcam Control</div>', unsafe_allow_html=True)
+    b1, b2 = st.columns(2)
+    with b1:
+        if st.button("▶ Start Webcam Gesture Control", use_container_width=True, disabled=st.session_state.gesture_running):
+            st.session_state.gesture_running = True
+            st.rerun()
+    with b2:
+        if st.button("⏹ Stop Webcam", use_container_width=True, disabled=not st.session_state.gesture_running):
+            st.session_state.gesture_running = False
+            st.rerun()
+
+    video_col, info_col = st.columns([2, 1])
+    frame_placeholder = video_col.empty()
+    status_placeholder = info_col.empty()
+
+    if st.session_state.gesture_running:
+        import cv2
+        import mediapipe as mp
+        from gesture_server import (
+            open_webcam, draw_hand_landmarks, count_fingers,
+            classify_gesture, apply_gesture_cmd, GESTURE_MAP
+        )
+
+        cap = open_webcam(st.session_state.webcam_index)
+        if cap is None:
+            st.session_state.cam_connected = False
+            st.session_state.gesture_running = False
+            st.error(f"Could not open laptop webcam (index {st.session_state.webcam_index}). Check Connections or close other camera apps.")
+        else:
+            st.session_state.cam_connected = True
+            landmarker = load_hand_landmarker()
+            last_sent = 0.0
+            last_action = "Waiting for hand..."
+            try:
+                while st.session_state.gesture_running:
+                    ret, frame = cap.read()
+                    if not ret:
+                        st.warning("Lost webcam frame.")
+                        break
+                    frame = cv2.flip(frame, 1)
+                    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame_rgb)
+                    result = landmarker.detect(mp_image)
+
+                    gesture = "None"
+                    if result.hand_landmarks:
+                        lm = result.hand_landmarks[0]
+                        draw_hand_landmarks(frame, lm)
+                        fingers = count_fingers(lm)
+                        gesture = classify_gesture(fingers, lm)
+
+                    now = time.time()
+                    if gesture in GESTURE_MAP and (now - last_sent) >= cooldown:
+                        updated, desc = apply_gesture_cmd(
+                            st.session_state.joints, gesture,
+                            step_deg=step_deg, grip_step=grip_step
+                        )
+                        st.session_state.joints = updated
+                        st.session_state.control_mode = "Gesture"
+                        send_to_hardware()
+                        last_action = f"{gesture} → {desc}"
+                        last_sent = now
+
+                    display_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                    frame_placeholder.image(display_rgb, channels="RGB", use_container_width=True)
+                    j = st.session_state.joints
+                    status_placeholder.markdown(f"""
+                    <div class="metric-card">
+                        <div style="font-family:'Share Tech Mono',monospace; color:#00d4ff; font-size:13px;">LIVE TELEMETRY</div>
+                        <div style="margin-top:10px; font-size:13px; color:#00ff88;">Gesture: <b>{gesture}</b></div>
+                        <div style="font-size:12px; color:#c9d8f0; margin-bottom:10px;">Last: {last_action}</div>
+                        <div style="font-family:'Share Tech Mono',monospace; font-size:12px; color:#c9d8f0; line-height:1.8;">
+                            Waist: {j['waist']}°<br>
+                            Shoulder: {j['shoulder']}°<br>
+                            Elbow: {j['elbow']}°<br>
+                            Wrist Pitch: {j['wrist_pitch']}°<br>
+                            Wrist Roll: {j['wrist_roll']}°<br>
+                            Gripper: {j['gripper']}°
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    time.sleep(0.03)
+            finally:
+                cap.release()
+    else:
+        st.markdown("""
+        <div class="info-box">
+            ℹ️ Click <b>▶ Start Webcam Gesture Control</b> above to use your laptop webcam directly inside this app (uses your active ESP32 connection without COM port conflicts).<br>
+            Or, if ESP32 is disconnected in this app, run standalone: <code>python gesture_server.py COM6 0 2</code>
+        </div>
+        """, unsafe_allow_html=True)
 
 def render_voice():
     st.markdown("""
@@ -884,14 +991,36 @@ def render_kinematics():
 
     st.markdown('<div class="section-header">◈ 6-DOF Denavit–Hartenberg Parameters</div>', unsafe_allow_html=True)
     dh_df = pd.DataFrame([
-        {"Joint": 0, "Name": "Waist", "d (m)": 0.15, "a (m)": 0.00, "α (rad)": "-π/2", "Angle (°)": joints["waist"]},
-        {"Joint": 1, "Name": "Shoulder", "d (m)": 0.00, "a (m)": 0.30, "α (rad)": "0", "Angle (°)": joints["shoulder"]},
-        {"Joint": 2, "Name": "Elbow", "d (m)": 0.00, "a (m)": 0.25, "α (rad)": "0", "Angle (°)": joints["elbow"]},
-        {"Joint": 3, "Name": "Wrist Pitch", "d (m)": 0.00, "a (m)": 0.00, "α (rad)": "-π/2", "Angle (°)": joints["wrist_pitch"]},
-        {"Joint": 4, "Name": "Wrist Roll", "d (m)": 0.10, "a (m)": 0.00, "α (rad)": "π/2", "Angle (°)": joints["wrist_roll"]},
-        {"Joint": 5, "Name": "Gripper", "d (m)": 0.05, "a (m)": 0.00, "α (rad)": "0", "Angle (°)": joints["gripper"]},
+        {"Joint": 0, "Name": "Waist", "d (m)": 0.15, "a (m)": 0.00, "α (rad)": "-π/2", "Angle (°)": joints["waist"], "θ (rad)": round(math.radians(joints["waist"] - 90), 3)},
+        {"Joint": 1, "Name": "Shoulder", "d (m)": 0.00, "a (m)": 0.30, "α (rad)": "0", "Angle (°)": joints["shoulder"], "θ (rad)": round(math.radians(joints["shoulder"] - 90), 3)},
+        {"Joint": 2, "Name": "Elbow", "d (m)": 0.00, "a (m)": 0.25, "α (rad)": "0", "Angle (°)": joints["elbow"], "θ (rad)": round(math.radians(joints["elbow"] - 90), 3)},
+        {"Joint": 3, "Name": "Wrist Pitch", "d (m)": 0.00, "a (m)": 0.00, "α (rad)": "-π/2", "Angle (°)": joints["wrist_pitch"], "θ (rad)": round(math.radians(joints["wrist_pitch"] - 90), 3)},
+        {"Joint": 4, "Name": "Wrist Roll", "d (m)": 0.10, "a (m)": 0.00, "α (rad)": "π/2", "Angle (°)": joints["wrist_roll"], "θ (rad)": round(math.radians(joints["wrist_roll"] - 90), 3)},
+        {"Joint": 5, "Name": "Gripper", "d (m)": 0.05, "a (m)": 0.00, "α (rad)": "0", "Angle (°)": joints["gripper"], "θ (rad)": round(math.radians(joints["gripper"] - 45), 3)},
     ])
     st.dataframe(dh_df, use_container_width=True, hide_index=True)
+
+    with st.expander("🕹️ Live Joint Sliders (Move Arm & Update Kinematics)", expanded=True):
+        jc1, jc2, jc3 = st.columns(3)
+        kin_specs = [
+            ("Waist (°)", "waist", 0, 180),
+            ("Shoulder (°)", "shoulder", 0, 180),
+            ("Elbow (°)", "elbow", 0, 180),
+            ("Wrist Pitch (°)", "wrist_pitch", 0, 180),
+            ("Wrist Roll (°)", "wrist_roll", 0, 180),
+            ("Gripper (°)", "gripper", 0, 90),
+        ]
+        changed = False
+        for idx_k, (lbl, k_name, k_min, k_max) in enumerate(kin_specs):
+            with [jc1, jc2, jc3][idx_k % 3]:
+                val = st.slider(lbl, k_min, k_max, int(joints[k_name]), key=f"kin_{k_name}")
+                if val != int(joints[k_name]):
+                    st.session_state.joints[k_name] = int(val)
+                    changed = True
+        if changed:
+            st.session_state.control_mode = "Kinematics"
+            send_to_hardware()
+            st.rerun()
 
     st.markdown('<div class="section-header">◈ End Effector Jacobian & Velocity</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
@@ -983,17 +1112,17 @@ def render_conn():
     with c2:
         st.markdown('<div class="section-header">Laptop Webcam (Gesture Control)</div>', unsafe_allow_html=True)
         cam_idx = st.number_input("Camera Index", min_value=0, max_value=5, value=int(st.session_state.webcam_index), step=1)
+        st.session_state.webcam_index = int(cam_idx)
         if st.button("Test Laptop Webcam", use_container_width=True):
-            import cv2
-            cap = cv2.VideoCapture(int(cam_idx))
-            if cap.isOpened():
+            from gesture_server import open_webcam
+            cap = open_webcam(int(cam_idx))
+            if cap is not None:
                 cap.release()
                 st.session_state.cam_connected = True
-                st.session_state.webcam_index = int(cam_idx)
-                st.success(f"Laptop webcam (index {cam_idx}) ready")
+                st.success(f"Laptop webcam (index {int(cam_idx)}) ready")
             else:
                 st.session_state.cam_connected = False
-                st.error(f"Could not open webcam index {cam_idx}")
+                st.error(f"Could not open webcam index {int(cam_idx)}. Make sure no other app is using it and camera permissions are enabled.")
 
 def simulate_pid_response(current_val, target_val, kp, ki, kd, dt=0.05, duration=2.5, max_step=12.0):
     steps = int(duration / dt)
@@ -1068,17 +1197,31 @@ def render_pid():
         }
         sel_label = st.selectbox("Preview Joint", list(joint_map.keys()))
         jkey, jmin, jmax = joint_map[sel_label]
-        cur_angle = st.session_state.joints[jkey]
-        tgt_angle = st.slider(f"Target {sel_label} (°)", jmin, jmax, cur_angle)
+        cur_angle = int(st.session_state.joints[jkey])
+        tgt_key = f"pid_tgt_{jkey}"
+        if tgt_key not in st.session_state:
+            st.session_state[tgt_key] = cur_angle
+        tgt_angle = st.slider(f"Target {sel_label} (°)", jmin, jmax, int(st.session_state[tgt_key]), key=tgt_key)
 
         dt = st.select_slider("Control Loop dt (s)", options=[0.02, 0.03, 0.05, 0.08, 0.10], value=0.05)
 
-    t, pos, err, u, p_term, i_term, d_term = simulate_pid_response(cur_angle, tgt_angle, kp, ki, kd, dt=dt)
+    # Show simulated step response for current->target, or last executed move if already at target
+    if cur_angle != tgt_angle:
+        t, pos, err, u, p_term, i_term, d_term = simulate_pid_response(cur_angle, tgt_angle, kp, ki, kd, dt=dt)
+        plot_start, plot_tgt = cur_angle, tgt_angle
+    elif "last_pid_run" in st.session_state and st.session_state.last_pid_run.get("jkey") == jkey:
+        run = st.session_state.last_pid_run
+        t, pos, err, u = run["t"], run["pos"], run["err"], run["u"]
+        p_term, i_term, d_term = run["p"], run["i"], run["d"]
+        plot_start, plot_tgt = run["start"], run["target"]
+    else:
+        t, pos, err, u, p_term, i_term, d_term = simulate_pid_response(cur_angle, tgt_angle, kp, ki, kd, dt=dt)
+        plot_start, plot_tgt = cur_angle, tgt_angle
 
     # Step metrics
-    delta = tgt_angle - cur_angle
+    delta = plot_tgt - plot_start
     if abs(delta) > 1e-3:
-        overshoot_vals = (pos - tgt_angle) * np.sign(delta)
+        overshoot_vals = (pos - plot_tgt) * np.sign(delta)
         overshoot_pct = max(0.0, float(np.max(overshoot_vals)) / abs(delta) * 100.0)
     else:
         overshoot_pct = 0.0
@@ -1087,7 +1230,7 @@ def render_pid():
     with c_plot:
         st.markdown('<div class="section-header">◈ Step Response & Control Effort</div>', unsafe_allow_html=True)
         fig = go.Figure()
-        fig.add_trace(go.Scatter(x=t, y=[tgt_angle] * len(t), mode="lines", name="Setpoint",
+        fig.add_trace(go.Scatter(x=t, y=[plot_tgt] * len(t), mode="lines", name="Setpoint",
                                  line=dict(color="#ff6b35", width=2, dash="dash")))
         fig.add_trace(go.Scatter(x=t, y=pos, mode="lines", name="Joint Angle (°)",
                                  line=dict(color="#00d4ff", width=3)))
@@ -1154,7 +1297,7 @@ def render_pid():
         st.markdown('<div class="section-header">◈ PID Telemetry Table</div>', unsafe_allow_html=True)
         pid_df = pd.DataFrame({
             "t (s)": np.round(t, 2),
-            "Setpoint (°)": [tgt_angle] * len(t),
+            "Setpoint (°)": [plot_tgt] * len(t),
             "Angle (°)": np.round(pos, 2),
             "Error (°)": np.round(err, 2),
             "P Term": np.round(p_term, 2),
@@ -1178,7 +1321,12 @@ def render_pid():
             time.sleep(dt)
         st.session_state.joints[jkey] = int(tgt_angle)
         send_to_hardware()
-        st.success(f"✓ Completed PID move to {tgt_angle}°")
+        st.session_state.last_pid_run = {
+            "jkey": jkey, "start": cur_angle, "target": tgt_angle,
+            "t": t, "pos": pos, "err": err, "u": u,
+            "p": p_term, "i": i_term, "d": d_term,
+        }
+        st.rerun()
 
 # ─── Router ───────────────────────────────────────────────────────────────────
 if page == "◈ Dashboard": render_dashboard()
