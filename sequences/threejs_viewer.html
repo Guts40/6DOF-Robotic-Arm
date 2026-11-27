@@ -1,0 +1,254 @@
+/**
+ * 5-DOF Robotic Arm 3D Viewer Integration
+ * -----------------------------------------------------
+ * This file provides the Three.js and HTML structure to load the `Robotic Arm 3D Model.gltf`
+ * and connect it to dashboard controls. 
+ * 
+ * Instructions:
+ * In a standard web project, include this HTML/JS where you want the 3D viewer.
+ * For Streamlit, you can inject this HTML using `st.components.v1.html(html_code, height=500)`.
+ */
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Robotic Arm Viewer</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #0a0e1a; font-family: 'Share Tech Mono', monospace; }
+        #viewer-container { width: 100%; height: 100vh; position: relative; }
+        #loading {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: #00d4ff; font-size: 18px; letter-spacing: 2px;
+        }
+        #info-panel {
+            position: absolute; bottom: 20px; left: 20px;
+            background: rgba(17, 24, 39, 0.8); border: 1px solid #1e3a5f; border-radius: 8px;
+            padding: 15px; color: #c9d8f0; font-size: 12px; pointer-events: none;
+        }
+        .val { color: #00ff88; font-weight: bold; }
+    </style>
+    <!-- Import Three.js and GLTFLoader from CDN -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="viewer-container">
+        <div id="loading">LOADING 3D MODEL...</div>
+        <div id="info-panel">
+            <div style="color:#00d4ff; margin-bottom:8px; font-size:14px;">EE Position (Relative)</div>
+            <div>X: <span id="ee-x" class="val">0.0</span> mm</div>
+            <div>Y: <span id="ee-y" class="val">0.0</span> mm</div>
+            <div>Z: <span id="ee-z" class="val">0.0</span> mm</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 1. Scene Setup
+        const container = document.getElementById('viewer-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0e1a);
+        
+        // Add subtle fog for depth
+        scene.fog = new THREE.FogExp2(0x0a0e1a, 0.002);
+
+        // 2. Camera Setup
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(300, 200, 300);
+
+        // 3. Renderer Setup
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // 4. Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(200, 400, 200);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0x00d4ff, 0.8, 500);
+        pointLight.position.set(-200, 100, -200);
+        scene.add(pointLight);
+
+        // 5. Orbit Controls (Inspect the robot)
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.target.set(0, 100, 0); // Point camera at the center of the robot
+
+        // Ground Plane (grid)
+        const gridHelper = new THREE.GridHelper(800, 40, 0x1e3a5f, 0x1e3a5f);
+        scene.add(gridHelper);
+
+        // Workspace sphere indicator (translucent)
+        const maxReach = 380; // Example max reach in mm
+        const workspaceGeo = new THREE.SphereGeometry(maxReach, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+        const workspaceMat = new THREE.MeshBasicMaterial({ color: 0xff6b35, wireframe: true, transparent: true, opacity: 0.1 });
+        const workspaceMesh = new THREE.Mesh(workspaceGeo, workspaceMat);
+        scene.add(workspaceMesh);
+
+        // 6. JOINT REFERENCES
+        // These will hold references to the actual Object3D nodes in the GLTF hierarchy
+        const robotJoints = {
+            base: null,
+            shoulder: null,
+            elbow: null,
+            wrist: null,
+            gripper: null
+        };
+        
+        let endEffectorMarker = null;
+
+        // 7. Load GLTF Model
+        const loader = new GLTFLoader();
+        
+        // ** IMPORTANT: Replace with the actual URL or path to your .gltf file **
+        // In Streamlit, this is usually served via a base64 string or an explicit static folder.
+        const modelUrl = 'Robotic Arm 3D Model.gltf'; 
+
+        loader.load(
+            modelUrl,
+            (gltf) => {
+                const model = gltf.scene;
+                
+                // Enable shadows for the model
+                model.traverse((child) => {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                    }
+                });
+
+                scene.add(model);
+                document.getElementById('loading').style.display = 'none';
+
+                // --- JOINT MAPPING ---
+                // You must map these names to the EXACT node names defined in your GLTF file.
+                // Use a GLTF viewer (like https://gltf-viewer.donmccurdy.com/) or console.log(model) 
+                // to find the exact names (e.g., 'Bone_Base', 'Link1_Shoulder').
+                
+                robotJoints.base     = model.getObjectByName('Base') || model; 
+                robotJoints.shoulder = model.getObjectByName('Shoulder');
+                robotJoints.elbow    = model.getObjectByName('Elbow');
+                robotJoints.wrist    = model.getObjectByName('Wrist');
+                robotJoints.gripper  = model.getObjectByName('Gripper');
+
+                // Add an End Effector Marker
+                const eeGeometry = new THREE.SphereGeometry(6, 16, 16);
+                const eeMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
+                endEffectorMarker = new THREE.Mesh(eeGeometry, eeMaterial);
+                
+                // Attach the marker to the gripper (or the last joint in the chain)
+                if (robotJoints.gripper) {
+                    robotJoints.gripper.add(endEffectorMarker);
+                    // Adjust position relative to the gripper's local origin 
+                    endEffectorMarker.position.set(0, 50, 0); 
+                }
+                
+                // Center the camera on the model
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                controls.target.copy(center);
+            },
+            (xhr) => {
+                document.getElementById('loading').innerText = `LOADING... ${Math.round(xhr.loaded / xhr.total * 100)}%`;
+            },
+            (error) => {
+                console.error('An error happened loading the GLTF model:', error);
+                document.getElementById('loading').innerText = "ERROR LOADING MODEL";
+                document.getElementById('loading').style.color = "#ff4444";
+            }
+        );
+
+        // 8. Public API for Dashboard Integration
+        // The dashboard (Streamlit or React) calls this function when sliders change
+        window.updateRobotPose = function(angles) {
+            // angles object: { waist: 90, shoulder: 45, elbow: 90, wristPitch: 90, gripper: 50 }
+            
+            // Convert degrees to radians and apply offsets if needed depending on how the model was rigged.
+            // Example: If 90 degrees on slider is 0 rotation in the 3D model, subtract 90.
+            
+            if (robotJoints.base) {
+                // Usually rotates around Y axis
+                robotJoints.base.rotation.y = THREE.MathUtils.degToRad(angles.waist - 90); 
+            }
+            if (robotJoints.shoulder) {
+                // Usually rotates around X or Z axis
+                robotJoints.shoulder.rotation.x = THREE.MathUtils.degToRad(angles.shoulder - 90);
+            }
+            if (robotJoints.elbow) {
+                robotJoints.elbow.rotation.x = THREE.MathUtils.degToRad(angles.elbow - 90);
+            }
+            if (robotJoints.wrist) {
+                robotJoints.wrist.rotation.x = THREE.MathUtils.degToRad(angles.wristPitch - 90);
+                // If you have wrist roll, you'd apply it to the designated axis (e.g. .y or .z)
+            }
+            if (robotJoints.gripper) {
+                // Gripper logic varies widely. Sometimes it scales, sometimes it rotates two fingers.
+                // Assuming a simple rotation for a claw:
+                // Map 0-100% to a claw rotation angle (e.g. 0 to 45 deg)
+                const gripRad = THREE.MathUtils.degToRad((angles.gripper / 100) * 45);
+                robotJoints.gripper.rotation.z = gripRad; 
+            }
+        };
+
+        // 9. Render Loop
+        const eeWorldPos = new THREE.Vector3();
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update(); // required if damping enabled
+
+            // Update End Effector coordinates display
+            if (endEffectorMarker) {
+                endEffectorMarker.getWorldPosition(eeWorldPos);
+                document.getElementById('ee-x').innerText = eeWorldPos.x.toFixed(1);
+                document.getElementById('ee-y').innerText = eeWorldPos.y.toFixed(1);
+                document.getElementById('ee-z').innerText = eeWorldPos.z.toFixed(1);
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // 10. Responsive Window Resizing
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        /* 
+         * STREAMLIT COMMUNICATION HACK
+         * If the Streamlit app passes data via URL parameters or postMessage, you can intercept it here:
+         * 
+         * window.addEventListener('message', (event) => {
+         *     if (event.data.type === 'updateJoints') {
+         *         window.updateRobotPose(event.data.joints);
+         *     }
+         * });
+         */
+    </script>
+</body>
+</html>

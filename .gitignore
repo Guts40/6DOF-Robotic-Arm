@@ -1,0 +1,14 @@
+# Unused Arduino/ESP‑CAM sketches
+arduino_code.ino
+esp32_cam_code.ino
+
+# Python cache & compiled files
+__pycache__/
+*.pyc
+
+# IDE / editor folders
+.vscode/
+.idea/
+
+# Misc
+.DS_Store
