@@ -141,31 +141,67 @@ export default function ArmViewport3D({ joints, kinematics, latencyMs }) {
 
         modelGroup.add(model);
 
+        // Build a true 6-DOF kinematic hierarchy using Object3D.attach()
+        // because all links in Robotic_Arm_Embedded.gltf are flat siblings under the root.
+        model.updateMatrixWorld(true);
+        const byName = (n) => model.getObjectByName(n) || model.getObjectByName(n.replace(/ /g, '_'));
+        const attachIf = (parent, child) => {
+          if (parent && child && child !== parent) parent.attach(child);
+        };
+
+        const waistPivot = new THREE.Group();
+        waistPivot.position.set(0.0408, 0.0931, 0.0929);
+        model.add(waistPivot);
+
+        const shoulderPivot = new THREE.Group();
+        shoulderPivot.position.set(0.0437, 0.1263, 0.0888);
+        model.add(shoulderPivot);
+
+        const elbowPivot = new THREE.Group();
+        elbowPivot.position.set(0.0328, 0.2506, 0.0738);
+        model.add(elbowPivot);
+
+        const wristPitchPivot = new THREE.Group();
+        wristPitchPivot.position.set(0.1160, 0.2453, 0.0678);
+        model.add(wristPitchPivot);
+
+        const wristRollPivot = new THREE.Group();
+        wristRollPivot.position.set(0.1414, 0.2581, 0.0745);
+        model.add(wristRollPivot);
+
+        model.updateMatrixWorld(true);
+
+        // Attach links to their respective pivots in world space
+        attachIf(waistPivot, byName('Waist'));
+        attachIf(waistPivot, byName('Servo Motor MG996R009'));
+        waistPivot.attach(shoulderPivot);
+
+        attachIf(shoulderPivot, byName('Arm 003'));
+        attachIf(shoulderPivot, byName('Servo Motor MG996R014'));
+        shoulderPivot.attach(elbowPivot);
+
+        attachIf(elbowPivot, byName('Arm 02 v3'));
+        attachIf(elbowPivot, byName('Servo Motor Micro  9g006'));
+        elbowPivot.attach(wristPitchPivot);
+
+        attachIf(wristPitchPivot, byName('Arm 03'));
+        attachIf(wristPitchPivot, byName('Servo Motor Micro  9g013'));
+        wristPitchPivot.attach(wristRollPivot);
+
+        attachIf(wristRollPivot, byName('Gripper Assembly'));
+
+        const jaw1 = byName('Gripper 1');
+        const jaw2 = byName('Gripper 002');
         robotJointsRef.current = {
-          base:
-            model.getObjectByName('Base') ||
-            model.getObjectByName('Bone_Base') ||
-            model.getObjectByName('Waist') ||
-            model,
-          shoulder:
-            model.getObjectByName('Shoulder') ||
-            model.getObjectByName('Link1_Shoulder') ||
-            model.getObjectByName('Arm 01') ||
-            model.getObjectByName('Arm 003'),
-          elbow:
-            model.getObjectByName('Elbow') ||
-            model.getObjectByName('Link2_Elbow') ||
-            model.getObjectByName('Arm 002') ||
-            model.getObjectByName('Arm 01'),
-          wrist:
-            model.getObjectByName('Wrist') ||
-            model.getObjectByName('Link3_Wrist') ||
-            model.getObjectByName('Arm 03') ||
-            model.getObjectByName('Arm 02 v3'),
-          gripper:
-            model.getObjectByName('Gripper') ||
-            model.getObjectByName('Link4_Gripper') ||
-            model.getObjectByName('Gripper Assembly'),
+          waist: waistPivot,
+          shoulder: shoulderPivot,
+          elbow: elbowPivot,
+          wristPitch: wristPitchPivot,
+          wristRoll: wristRollPivot,
+          jaw1,
+          jaw2,
+          jaw1BasePos: jaw1 ? jaw1.position.clone() : null,
+          jaw2BasePos: jaw2 ? jaw2.position.clone() : null,
         };
 
         const scaledBox = new THREE.Box3().setFromObject(model);
@@ -227,11 +263,15 @@ export default function ArmViewport3D({ joints, kinematics, latencyMs }) {
   useEffect(() => {
     if (!joints) return;
     const rj = robotJointsRef.current;
-    if (rj.base) rj.base.rotation.y = THREE.MathUtils.degToRad((joints.waist ?? 90) - 90);
-    if (rj.shoulder) rj.shoulder.rotation.x = THREE.MathUtils.degToRad((joints.shoulder ?? 90) - 90);
-    if (rj.elbow) rj.elbow.rotation.x = THREE.MathUtils.degToRad((joints.elbow ?? 90) - 90);
-    if (rj.wrist) rj.wrist.rotation.x = THREE.MathUtils.degToRad((joints.wrist_pitch ?? 90) - 90);
-    if (rj.gripper) rj.gripper.rotation.z = THREE.MathUtils.degToRad(((joints.gripper ?? 45) / 90) * 45);
+    if (rj.waist) rj.waist.rotation.y = THREE.MathUtils.degToRad((joints.waist ?? 90) - 90);
+    if (rj.shoulder) rj.shoulder.rotation.z = THREE.MathUtils.degToRad(-((joints.shoulder ?? 90) - 90));
+    if (rj.elbow) rj.elbow.rotation.z = THREE.MathUtils.degToRad(-((joints.elbow ?? 90) - 90));
+    if (rj.wristPitch) rj.wristPitch.rotation.z = THREE.MathUtils.degToRad(-((joints.wrist_pitch ?? 90) - 90));
+    if (rj.wristRoll) rj.wristRoll.rotation.x = THREE.MathUtils.degToRad((joints.wrist_roll ?? 90) - 90);
+    // Keep gripper jaws aligned in their CAD orientation and slide smoothly open/close
+    const gripOffset = ((45 - (joints.gripper ?? 45)) / 45) * 0.008;
+    if (rj.jaw1 && rj.jaw1BasePos) rj.jaw1.position.x = rj.jaw1BasePos.x + gripOffset;
+    if (rj.jaw2 && rj.jaw2BasePos) rj.jaw2.position.x = rj.jaw2BasePos.x - gripOffset;
 
     const skelGroup = skeletonGroupRef.current;
     if (skelGroup && kinematics?.skeleton_points) {
@@ -342,7 +382,7 @@ export default function ArmViewport3D({ joints, kinematics, latencyMs }) {
           </button>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] font-mono-num shrink-0 whitespace-nowrap">
+        <div className="flex items-center gap-2 text-[10px] font-mono-num shrink-0 whitespace-nowrap">
           <span className="text-slate-400">
             FPS: <span className="text-slate-200">{fps}</span>
           </span>
