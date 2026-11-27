@@ -12,20 +12,21 @@ python -m uvicorn backend:app --host 0.0.0.0 --port 8000
 
 Open `http://localhost:8000` in your browser.
 
-## Pulse & Circuits Lab (ECE176 Syllabus Integration)
+## Pulse & Circuits Lab (ECE176: Pulse and Switching Circuits)
 
-The **Pulse & Circuits Lab** sidebar group connects the 6-DOF robotic arm hardware to ECE176 Pulse & Digital Circuits topics:
+The **Pulse & Circuits Lab** sidebar group connects the 6-DOF robotic arm hardware to ECE176 Units I–VI:
 
-| Lab Page | ECE176 Unit | Interactive Features |
-| :--- | :--- | :--- |
-| **PWM Electronics** | Unit IV / Lab | Live J1–J6 pulse width (µs), 50 Hz duty cycle, 12-bit PCA9685 counts, live canvas scope, hardware block diagram |
-| **RC Filter Lab** | Units I & II | $\tau = RC$, low-pass/high-pass (integrator/differentiator) waveforms, RL/RLC damping indicator |
-| **Clipper & Clamper** | Unit III | Shunt/series clippers, double-ended clippers, clampers, and comparator with configurable $V_{ref}$ & $V_d$ |
-| **555 Timer Lab** | Unit IV | Astable ($f$, duty, $V_c$), Monostable ($T = 1.1RC$), and **555 to Servo** angle mapping |
-| **Logic Gates Lab** | Units V & VI | Interactive AND/OR/NOT/NAND/NOR/XOR/XNOR truth tables, NAND universal synthesis, live Safety Interlock gate diagram |
-| **Switching & Families** | Unit VI | MOSFET switch regions (cutoff/active/saturation), TTL/CMOS/ECL table, 3.3 V ESP32 vs 5 V level check |
-| **Measurements Gallery** | Hardware Lab | Upload & tag oscilloscope / logic-analyzer captures (`SIMULATION` vs `MEASURED ON HARDWARE`) |
-| **Syllabus Map** | Units I–VI | Summary mapping table with direct links to each Lab page |
+| Lab Page | Unit | Badge | Key Equations |
+| :--- | :--- | :--- | :--- |
+| **PWM Electronics** | Unit IV / Lab | SIMULATION | `pulse_us = min + (angle/range)*(max-min)`, `tick = 20000/4096`, `count = round(pulse_us/tick)` |
+| **RC Filter Lab** | Units I & II | SIMULATION | `tau = R*C`, `fc = 1/(2*pi*R*C)`, `zeta = (R/2)*sqrt(C/L)`, `OS% = exp(-pi*zeta/sqrt(1-zeta^2))*100` |
+| **Clipper & Clamper** | Unit III | SIMULATION | `Vout = min(Vin, Vref+Vd)`, `Vout = Vin +/- (Vm-Vd) + Vbias` |
+| **555 Timer Lab** | Unit IV | SIMULATION | `f = 1.44/((R1+2R2)C)`, `duty = (R1+R2)/(R1+2R2)`, `T = 1.1*R*C` |
+| **Diff Amp & Mirror** | Unit IV | SIMULATION | `Ad = gm*RC`, `Acm = RC/(2*RE)`, `CMRR = 20*log10(Ad/Acm)`, `Iout = ratio*Iref*(1 + Vout/VA)` |
+| **Logic Gates Lab** | Unit V | SIMULATION | `motion_allowed = NOT(E-STOP) AND connected AND within_limits`, DL/RTL/DTL realisations |
+| **Switching & Families** | Unit VI | SIMULATION | `NML = VIL - VOL`, `NMH = VOH - VIH`, Diode/BJT/MOSFET switching |
+| **Measurements Gallery** | Hardware Lab | MEASURED ON HARDWARE (for uploaded captures) | Oscilloscope & logic analyzer verification |
+| **Syllabus Map** | Units I–VI | SIMULATION | CO1–CO6 mapping table with links |
 
 ## DSA Lab (CSE256: Data Structures & Algorithms)
 
