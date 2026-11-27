@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, PackageOpen, PackageCheck, Lock, Send, OctagonAlert } from 'lucide-react';
+import { Home, PackageOpen, PackageCheck, Lock, Send, OctagonAlert, Undo2, Redo2 } from 'lucide-react';
 
 const JOINT_CARDS = [
   { key: 'waist', code: 'J1', name: 'Waist (Base Rotation)', min: 0, max: 180, desc: 'Horizontal rotation of base platform', color: '#34D399' },
@@ -10,7 +10,7 @@ const JOINT_CARDS = [
   { key: 'gripper', code: 'J6', name: 'Gripper', min: 0, max: 90, desc: 'Open (0°) / Closed (90°)', color: '#34D399' },
 ];
 
-export default function ManualControlPage({ state, onChangeJoint, onPreset, onSend }) {
+export default function ManualControlPage({ state, onChangeJoint, onPreset, onSend, onUndo, onRedo, canUndo, canRedo }) {
   const joints = state?.joints || {};
 
   return (
@@ -57,8 +57,18 @@ export default function ManualControlPage({ state, onChangeJoint, onPreset, onSe
 
       {/* Presets & Command Bar */}
       <div className="bg-[#11141A] border border-[#1F242D] rounded-lg p-4 space-y-3">
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Preset Positions &amp; Serial Dispatch
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Preset Positions &amp; Serial Dispatch
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={onUndo} disabled={!canUndo} className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#151921] border border-[#1F242D] text-xs text-slate-200 disabled:opacity-40">
+              <Undo2 className="w-3.5 h-3.5 text-[#34D399]" /> Undo
+            </button>
+            <button onClick={onRedo} disabled={!canRedo} className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#151921] border border-[#1F242D] text-xs text-slate-200 disabled:opacity-40">
+              <Redo2 className="w-3.5 h-3.5 text-[#22D3EE]" /> Redo
+            </button>
+          </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
           <button onClick={() => onPreset('home')} className="flex items-center justify-center gap-2 py-2 px-3 rounded bg-[#151921] hover:bg-[#1E2430] border border-[#1F242D] text-xs text-slate-200">
