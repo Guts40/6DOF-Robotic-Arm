@@ -181,7 +181,9 @@ export default function App() {
           )}
           {activePage === 'rc_lab' && <RcFilterLabPage />}
           {activePage === 'clipper_lab' && <ClipperClamperPage />}
-          {activePage === 'timer_555' && <Timer555Page onChangeJoint={handleChangeJoint} />}
+          {activePage === 'timer_555' && (
+            <Timer555Page state={robotState} onChangeJoint={handleChangeJoint} />
+          )}
           {activePage === 'logic_lab' && <LogicGatesPage state={robotState} />}
           {activePage === 'switching_lab' && <SwitchingFamiliesPage />}
           {activePage === 'measurements' && <MeasurementsGalleryPage />}

@@ -3,7 +3,7 @@ import { Zap } from 'lucide-react';
 import { LabHeader, EquationsPanel, WaveformChart } from '../components/LabWidgets';
 import { calc555Astable, calc555Monostable } from '../utils/labMath';
 
-export default function Timer555Page({ onChangeJoint }) {
+export default function Timer555Page({ state, onChangeJoint }) {
   const [mode, setMode] = useState('astable'); // 'astable' | 'monostable' | 'servo'
   const [r1K, setR1K] = useState(10);
   const [r2K, setR2K] = useState(100);
@@ -141,7 +141,8 @@ export default function Timer555Page({ onChangeJoint }) {
               <div className="p-2.5 rounded bg-[#090B0E] border border-[#1F242D] font-mono-num text-xs space-y-1">
                 <div>1.1RC = <span className="text-slate-200">{(monoT * 1000).toFixed(3)} ms</span></div>
                 <div>Clamped PW = <span className="text-[#22D3EE]">{pulseUs.toFixed(0)} µs</span></div>
-                <div>Mapped Waist = <span className="text-[#34D399]">{mappedAngle}°</span></div>
+                <div>Mapped Target = <span className="text-[#34D399]">{mappedAngle}°</span></div>
+                <div>Live Arm J1 Waist = <span className="text-amber-300">{state?.joints?.waist ?? 90}°</span></div>
               </div>
               <button
                 onClick={() => onChangeJoint('waist', mappedAngle, 'Manual')}
