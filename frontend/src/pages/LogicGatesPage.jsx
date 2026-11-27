@@ -11,6 +11,7 @@ export default function LogicGatesPage({ state }) {
 
   // NAND as universal gate target
   const [uniTarget, setUniTarget] = useState('NOT'); // 'NOT' | 'AND' | 'OR'
+  const [familyGate, setFamilyGate] = useState('DL_AND'); // 'DL_AND' | 'DL_OR' | 'RTL_NOT' | 'RTL_NOR' | 'DTL_NAND'
   const out = evalLogicGate(gate, inA, inB) ? 1 : 0;
 
   let uniOut = 0;
@@ -165,6 +166,80 @@ export default function LogicGatesPage({ state }) {
                 ALLOW ({motionAllowed ? 1 : 0})
               </text>
             </svg>
+          </div>
+        </div>
+      </div>
+
+      {/* DL / RTL / DTL Realisation */}
+      <div className="bg-[#11141A] border border-[#1F242D] rounded-lg p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+            DL / RTL / DTL Gate Realisation (Unit V)
+          </span>
+          <div className="flex flex-wrap gap-1.5 text-[11px] font-mono-num">
+            {[
+              ['DL_AND', 'DL AND'],
+              ['DL_OR', 'DL OR'],
+              ['RTL_NOT', 'RTL NOT'],
+              ['RTL_NOR', 'RTL NOR'],
+              ['DTL_NAND', 'DTL NAND'],
+            ].map(([id, lbl]) => (
+              <button
+                key={id}
+                onClick={() => setFamilyGate(id)}
+                className={`px-2 py-1 rounded border ${
+                  familyGate === id ? 'bg-[#15221E] border-[#34D399] text-[#34D399]' : 'bg-[#090B0E] border-[#1F242D] text-slate-400'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-3 items-center">
+          <svg viewBox="0 0 420 130" className="w-full h-auto bg-[#090B0E] rounded border border-[#1F242D]">
+            <text x="14" y="22" fill="#22D3EE" fontSize="10" fontFamily="JetBrains Mono">
+              {familyGate.replace('_', ' ')} CIRCUIT
+            </text>
+            <text x="14" y="48" fill="#E2E8F0" fontSize="10" fontFamily="JetBrains Mono">A ({inA})</text>
+            <line x1="55" y1="45" x2="150" y2="45" stroke={inA ? '#34D399' : '#64748B'} strokeWidth="1.5" />
+            {familyGate !== 'RTL_NOT' && (
+              <>
+                <text x="14" y="88" fill="#E2E8F0" fontSize="10" fontFamily="JetBrains Mono">B ({inB})</text>
+                <line x1="55" y1="85" x2="150" y2="85" stroke={inB ? '#34D399' : '#64748B'} strokeWidth="1.5" />
+              </>
+            )}
+            <rect x="150" y="30" width="120" height="70" rx="6" fill="#11141A" stroke="#34D399" />
+            <text x="210" y="60" textAnchor="middle" fill="#34D399" fontSize="10" fontFamily="JetBrains Mono">
+              {familyGate.startsWith('DL') ? 'Diode Network' : familyGate.startsWith('RTL') ? 'R-BJT Stage' : 'Diode + BJT'}
+            </text>
+            <text x="210" y="78" textAnchor="middle" fill="#94A3B8" fontSize="9" fontFamily="JetBrains Mono">
+              {familyGate === 'DL_AND' ? '+Vcc Pull-Up R' : familyGate === 'DL_OR' ? 'GND Pull-Down R' : 'Vcc=5V, Rc=1kΩ'}
+            </text>
+            <line x1="270" y1="65" x2="340" y2="65" stroke="#22D3EE" strokeWidth="2" />
+            <text x="348" y="68" fill="#34D399" fontSize="10" fontFamily="JetBrains Mono">
+              Y={
+                (familyGate === 'DL_AND' ? (inA && inB ? 1 : 0) :
+                 familyGate === 'DL_OR' ? (inA || inB ? 1 : 0) :
+                 familyGate === 'RTL_NOT' ? (inA ? 0 : 1) :
+                 familyGate === 'RTL_NOR' ? (!(inA || inB) ? 1 : 0) :
+                 (!(inA && inB) ? 1 : 0))
+              }
+            </text>
+          </svg>
+
+          <div className="p-3 rounded bg-[#090B0E] border border-[#1F242D] text-xs space-y-1.5">
+            <div className="font-mono-num text-[#34D399]">
+              {familyGate === 'DL_AND' && 'Diode AND: Output pulls low if any input is 0.'}
+              {familyGate === 'DL_OR' && 'Diode OR: Output pulls high if any input is 1.'}
+              {familyGate === 'RTL_NOT' && 'RTL Inverter: Base resistor drives BJT into saturation.'}
+              {familyGate === 'RTL_NOR' && 'RTL NOR: Parallel BJTs pull collector low when A or B = 1.'}
+              {familyGate === 'DTL_NAND' && 'DTL NAND: Diode AND stage + level-shift diodes + BJT inverter.'}
+            </div>
+            <div className="text-amber-300 font-mono-num text-[11px]">
+              Limitation: Diode Logic (DL) has voltage drop (0.7 V/stage) and zero current gain, causing severe fan-in &amp; loading degradation when cascaded without BJT/TTL buffers.
+            </div>
           </div>
         </div>
       </div>

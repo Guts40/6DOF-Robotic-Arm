@@ -15,6 +15,7 @@ import PwmElectronicsPage from './pages/PwmElectronicsPage';
 import RcFilterLabPage from './pages/RcFilterLabPage';
 import ClipperClamperPage from './pages/ClipperClamperPage';
 import Timer555Page from './pages/Timer555Page';
+import DiffAmpMirrorPage from './pages/DiffAmpMirrorPage';
 import LogicGatesPage from './pages/LogicGatesPage';
 import SwitchingFamiliesPage from './pages/SwitchingFamiliesPage';
 import MeasurementsGalleryPage from './pages/MeasurementsGalleryPage';
@@ -190,6 +191,7 @@ export default function App() {
           {activePage === 'timer_555' && (
             <Timer555Page state={robotState} onChangeJoint={handleChangeJoint} />
           )}
+          {activePage === 'diff_amp' && <DiffAmpMirrorPage />}
           {activePage === 'logic_lab' && <LogicGatesPage state={robotState} />}
           {activePage === 'switching_lab' && <SwitchingFamiliesPage />}
           {activePage === 'measurements' && <MeasurementsGalleryPage />}

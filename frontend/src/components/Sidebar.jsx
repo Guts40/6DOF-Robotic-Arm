@@ -44,6 +44,7 @@ const LAB_ITEMS = [
   { id: 'rc_lab', label: 'RC Filter Lab', icon: Waves },
   { id: 'clipper_lab', label: 'Clipper & Clamper', icon: Scissors },
   { id: 'timer_555', label: '555 Timer Lab', icon: Timer },
+  { id: 'diff_amp', label: 'Diff Amp & Mirror', icon: Activity },
   { id: 'logic_lab', label: 'Logic Gates Lab', icon: Binary },
   { id: 'switching_lab', label: 'Switching & Families', icon: ToggleRight },
   { id: 'measurements', label: 'Measurements Gallery', icon: Image },

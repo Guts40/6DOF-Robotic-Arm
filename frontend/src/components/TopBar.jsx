@@ -14,6 +14,7 @@ const PAGE_TITLES = {
   rc_lab: 'LAB / RC FILTER',
   clipper_lab: 'LAB / CLIPPER & CLAMPER',
   timer_555: 'LAB / 555 TIMER',
+  diff_amp: 'LAB / DIFF AMP & MIRROR',
   logic_lab: 'LAB / LOGIC GATES',
   switching_lab: 'LAB / SWITCHING & FAMILIES',
   measurements: 'LAB / MEASUREMENTS GALLERY',
