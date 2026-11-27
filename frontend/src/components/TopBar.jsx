@@ -10,6 +10,14 @@ const PAGE_TITLES = {
   motion: 'MOTION RECORDER / REPLAY',
   kinematics: 'KINEMATICS / JACOBIAN',
   connections: 'CONNECTIONS / HARDWARE',
+  pwm_lab: 'LAB / PWM ELECTRONICS',
+  rc_lab: 'LAB / RC FILTER',
+  clipper_lab: 'LAB / CLIPPER & CLAMPER',
+  timer_555: 'LAB / 555 TIMER',
+  logic_lab: 'LAB / LOGIC GATES',
+  switching_lab: 'LAB / SWITCHING & FAMILIES',
+  measurements: 'LAB / MEASUREMENTS GALLERY',
+  syllabus_map: 'LAB / ECE176 SYLLABUS MAP',
 };
 
 export default function TopBar({ activePage, state, onHome, onEstop }) {

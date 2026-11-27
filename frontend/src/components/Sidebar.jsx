@@ -8,6 +8,14 @@ import {
   Disc,
   Share2,
   Plug,
+  Cpu,
+  Waves,
+  Scissors,
+  Timer,
+  Binary,
+  ToggleRight,
+  Image,
+  BookOpen,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -19,6 +27,17 @@ const NAV_ITEMS = [
   { id: 'motion', label: 'Motion Recorder', icon: Disc },
   { id: 'kinematics', label: 'Kinematics', icon: Share2 },
   { id: 'connections', label: 'Connections', icon: Plug },
+];
+
+const LAB_ITEMS = [
+  { id: 'pwm_lab', label: 'PWM Electronics', icon: Cpu },
+  { id: 'rc_lab', label: 'RC Filter Lab', icon: Waves },
+  { id: 'clipper_lab', label: 'Clipper & Clamper', icon: Scissors },
+  { id: 'timer_555', label: '555 Timer Lab', icon: Timer },
+  { id: 'logic_lab', label: 'Logic Gates Lab', icon: Binary },
+  { id: 'switching_lab', label: 'Switching & Families', icon: ToggleRight },
+  { id: 'measurements', label: 'Measurements Gallery', icon: Image },
+  { id: 'syllabus_map', label: 'Syllabus Map', icon: BookOpen },
 ];
 
 export default function Sidebar({ activePage, onSelect, state }) {
@@ -51,7 +70,7 @@ export default function Sidebar({ activePage, onSelect, state }) {
         </div>
 
         {/* Navigation */}
-        <nav className="p-2.5 space-y-1">
+        <nav className="p-2.5 space-y-1 overflow-y-auto max-h-[calc(100vh-200px)]">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const active = activePage === id;
             return (
@@ -59,6 +78,27 @@ export default function Sidebar({ activePage, onSelect, state }) {
                 key={id}
                 onClick={() => onSelect(id)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#15221E] text-[#34D399] border border-[#34D399]/30'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-[#151921] border border-transparent'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+
+          <div className="pt-3 pb-1 px-3 text-[10px] font-mono-num uppercase tracking-widest text-slate-500">
+            Pulse &amp; Circuits Lab
+          </div>
+          {LAB_ITEMS.map(({ id, label, icon: Icon }) => {
+            const active = activePage === id;
+            return (
+              <button
+                key={id}
+                onClick={() => onSelect(id)}
+                className={`w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-[#15221E] text-[#34D399] border border-[#34D399]/30'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-[#151921] border border-transparent'

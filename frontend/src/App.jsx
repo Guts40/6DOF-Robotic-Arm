@@ -10,6 +10,14 @@ import VoicePage from './pages/VoicePage';
 import MotionRecorderPage from './pages/MotionRecorderPage';
 import KinematicsPage from './pages/KinematicsPage';
 import ConnectionsPage from './pages/ConnectionsPage';
+import PwmElectronicsPage from './pages/PwmElectronicsPage';
+import RcFilterLabPage from './pages/RcFilterLabPage';
+import ClipperClamperPage from './pages/ClipperClamperPage';
+import Timer555Page from './pages/Timer555Page';
+import LogicGatesPage from './pages/LogicGatesPage';
+import SwitchingFamiliesPage from './pages/SwitchingFamiliesPage';
+import MeasurementsGalleryPage from './pages/MeasurementsGalleryPage';
+import SyllabusMapPage from './pages/SyllabusMapPage';
 
 export default function App() {
   const [activePage, setActivePage] = useState('dashboard');
@@ -104,6 +112,16 @@ export default function App() {
             <KinematicsPage state={robotState} onChangeJoint={handleChangeJoint} />
           )}
           {activePage === 'connections' && <ConnectionsPage state={robotState} />}
+          {activePage === 'pwm_lab' && (
+            <PwmElectronicsPage state={robotState} onChangeJoint={handleChangeJoint} />
+          )}
+          {activePage === 'rc_lab' && <RcFilterLabPage />}
+          {activePage === 'clipper_lab' && <ClipperClamperPage />}
+          {activePage === 'timer_555' && <Timer555Page onChangeJoint={handleChangeJoint} />}
+          {activePage === 'logic_lab' && <LogicGatesPage state={robotState} />}
+          {activePage === 'switching_lab' && <SwitchingFamiliesPage />}
+          {activePage === 'measurements' && <MeasurementsGalleryPage />}
+          {activePage === 'syllabus_map' && <SyllabusMapPage onNavigate={setActivePage} />}
         </main>
       </div>
     </div>
